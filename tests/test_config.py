@@ -45,6 +45,18 @@ class TestConfigFileIO:
         assert c2.discogs_token == "test-token-123"
         assert c2.default_output_format == "mp3"
 
+    def test_env_token_never_written_to_disk(self, tmp_path, monkeypatch):
+        """A token supplied via the environment is used but never saved."""
+        monkeypatch.setenv("VINYLRIPPER_DISCOGS_TOKEN", "secret-from-env")
+        config_path = tmp_path / "config.json"
+        c = Config(config_path=config_path)
+        assert c.discogs_token == "secret-from-env"
+        c.set("default_output_format", "mp3")
+        assert c.save() is True
+        saved = json.loads(config_path.read_text())
+        assert "discogs_token" not in saved
+        assert saved["default_output_format"] == "mp3"
+
     def test_validation_passes(self):
         """Default config validates successfully."""
         c = Config()

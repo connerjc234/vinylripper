@@ -112,13 +112,19 @@ class Config:
                 else:
                     config[key] = value
 
+        # Env values (e.g. a token from a password manager) must never be written to disk.
+        self._env_keys = {k for k, v in env_overrides.items() if v is not None}
         return config
 
     def save(self) -> bool:
         try:
             self._config_path.parent.mkdir(parents=True, exist_ok=True)
             with open(self._config_path, "w") as f:
-                json.dump(self._config, f, indent=2)
+                json.dump(
+                    {k: v for k, v in self._config.items() if k not in self._env_keys},
+                    f,
+                    indent=2,
+                )
             return True
         except OSError as e:
             print(f"Failed to save config: {e}")
