@@ -20,6 +20,8 @@ from vinylripper.core.discogs_client import DiscogsClient, DiscogsSearchResult
 from vinylripper.core.metadata import AlbumMetadata
 
 
+# Workers emit their result from inside run(), so a result slot can fire before
+# run() returns: slots wait() on the thread before dropping it, or Qt aborts.
 class SearchThread(QThread):
     finished = pyqtSignal(list, object)
     error = pyqtSignal(str)
@@ -354,11 +356,13 @@ class SearchDialog(QDialog):
         self._search_btn.setEnabled(True)
         self._search_btn.setText("Search")
         self._populate_results()
+        self._search_thread.wait()
         self._search_thread = None
 
     def _on_search_error(self, msg):
         self._search_btn.setEnabled(True)
         self._search_btn.setText("Search")
+        self._search_thread.wait()
         QMessageBox.critical(self, "Search Error", msg)
         self._search_thread = None
 
@@ -442,6 +446,7 @@ class SearchDialog(QDialog):
 
     def _on_detail_ready(self, metadata):
         self._metadata = metadata
+        self._detail_thread.wait()
         self._detail_thread = None
         self.accept()
 
@@ -450,6 +455,7 @@ class SearchDialog(QDialog):
         self._select_btn.setText("Select Result")
         self._skip_btn.setEnabled(True)
         self._cancel_btn.setEnabled(True)
+        self._detail_thread.wait()
         QMessageBox.critical(self, "Error", f"Failed to fetch release details:\n{msg}")
         self._detail_thread = None
 
